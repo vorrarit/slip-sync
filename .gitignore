@@ -3,3 +3,4 @@
 __pycache__/
 token.json
 client_secret*.json
+.DS_Store
