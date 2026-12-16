@@ -1,0 +1,9 @@
+typhoon-ocr
+python-dotenv
+google-genai
+pydantic
+requests
+
+google-api-python-client
+google-auth
+google-auth-oauthlib
