@@ -244,9 +244,18 @@ def build_rows(f: SlipFile, transactions: list[Transaction], mode: str) -> list[
 
 def append_rows(sheets, sheet_id: str, tab: str, rows: list[list]) -> None:
     # RAW: เก็บเลขบัญชี/รหัสที่ขึ้นต้นด้วย 0 เป็นข้อความ และไม่ตีความข้อความจาก OCR เป็นสูตร
-    sheets.spreadsheets().values().append(
-        spreadsheetId=sheet_id, range=f"{_q(tab)}!A1",
-        valueInputOption="RAW", insertDataOption="INSERT_ROWS", body={"values": rows},
+    # ไม่ใช้ values().append: API เดาตำแหน่ง "ตาราง" เอง ถ้าเดาพลาดจะแทรกแถวที่ row 1 แล้วดัน header ลงมา
+    # แต่คำนวณแถวถัดไปเอง (คอลัมน์ A = source_file_id มีค่าทุกแถว) แล้วเขียนลง range ที่ระบุชัดเจน
+    last_col = _col_letter(len(COLUMNS))
+    resp = sheets.spreadsheets().values().get(
+        spreadsheetId=sheet_id, range=f"{_q(tab)}!A:A").execute()
+    col_a = resp.get("values", [])
+    if not col_a or not col_a[0] or col_a[0][0] != COLUMNS[0]:
+        raise SystemExit(f"แถวแรกของแท็บ '{tab}' ไม่ใช่หัวตาราง — หยุดเขียนเพื่อไม่ให้ข้อมูลผิดตำแหน่ง")
+    start = len(col_a) + 1
+    sheets.spreadsheets().values().update(
+        spreadsheetId=sheet_id, range=f"{_q(tab)}!A{start}:{last_col}{start + len(rows) - 1}",
+        valueInputOption="RAW", body={"values": rows},
     ).execute()
 
 
